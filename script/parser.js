@@ -224,6 +224,14 @@ var Pmix = version>=844? 1 : 0 // allow rewrite and filter mix from version 844
 var Pjsonjq = version>=845? 0 : 1 // allow jsonjq from version 845
 var PNS=0 // 不支持的节点统计
 
+function DebugLog(level, title, subtitle, detail) {
+  const dbgLevel = Number(Pdbg || 0)
+  if (!dbgLevel || dbgLevel < level) { return }
+  const body = typeof(detail) == "undefined" || detail === null ? "" : String(detail)
+  const clipped = body.length > 800 ? body.slice(0, 800) + "\n...truncated..." : body
+  $notify("🧪 " + title, subtitle || "", clipped)
+}
+
 var RegoutList= [] ;//用于 regout参数删选提醒
 // URL-Scheme 增加配置
 var ADDres = `quantumult-x:///add-resource?remote-resource=url-encoded-json`
@@ -318,6 +326,7 @@ var flag = 1
 
 function Parser() {
   type0 = Type_Check(content0); //  类型判断
+  DebugLog(1, "Parser", "type=" + type0 + ", field=" + typeQ + ", version=" + version, link0)
   //$notify(type0)
   if (type0 != "web" && type0 != "wrong-field" && type0 != "JS-0" && type0 != "wrong-link"){
     try {
@@ -329,6 +338,7 @@ function Parser() {
       
     } catch (err) {
       if(Perror == 0) {
+      DebugLog(1, "Parser Error", "type=" + type0, err)
       $notify("❌ 解析出现错误", "⚠️ 请点击通知，发送订阅链接进行反馈", err, bug_link);
     }
     }
@@ -459,6 +469,7 @@ function ResourceParse() {
   //开始处理
   if (flag == 1) { //server 类型统一处理
     total = isQuanX(total.filter(Boolean).join("\n"))
+    DebugLog(1, "Server Parse", "stage=after-subs2qx, count=" + total.length, total.slice(0, 5).join("\n"))
     if (Pinfo == 1 && ntf_flow == 0) { //假节点类型的流量通知
       flowcheck(total)
     }
@@ -500,6 +511,7 @@ function ResourceParse() {
       //$notify("before","haha",total)
       total = TagCheck_QX(total).join("\n") //节点名检查
       if (PUOT==1) { total = total.split("\n").map(UOT).join("\n")}
+      DebugLog(1, "Server Parse", "stage=before-return, count=" + total.split("\n").filter(Boolean).length, total.split("\n").slice(0, 5).join("\n"))
       if (Pcnt == 1 && total!=undefined) {$notify("⟦" + subtag + "⟧"+"解析后最终返回内容" , "节点数量: " +total.split("\n").length, total)}
       total = PRelay==""? Base64.encode(total) : ServerRelay(total.split("\n"),PRelay) //强制节点类型 base64 加密后再导入 Quantumult X, 如果是relay，则转换成分流类型
       if (PNS !=0) {
@@ -1704,6 +1716,7 @@ function Subs2QX(subs, Pudp, Ptfo, Pcert0, PTls13) {
         }
     }
     if (failedList.length > 0 && Pntf0 != 0) {
+        DebugLog(1, "Subs2QX Failed", "count=" + failedList.length, failedList.join("\n\n"))
         $notify(`⚠️ 有 ${failedList.length} 条数据解析失败, 已忽略`, "出错内容👇", failedList.join("\n"));
     }
     //$notify("QXList","check below content",QXlist)
@@ -2136,6 +2149,7 @@ function SSR2QX(subs, Pudp, Ptfo) {
 function VL2QX(subs, Pudp, Ptfo, Pcert0, PTls13) {
   var nvless = []
   var cnt = subs.split("vless://")[1]
+  DebugLog(2, "VLESS Input", "raw-uri", subs)
   type = "vless=";
   mtd= "method=none"
   obfs=""
@@ -2157,6 +2171,7 @@ function VL2QX(subs, Pudp, Ptfo, Pcert0, PTls13) {
     tag = cnt.indexOf("remarks=") != -1 ? "tag=" + decodeURIComponent(cnt.split("remarks=")[1].split("&")[0]) : "tag= [vless]" + ip
     tag = cnt.indexOf("remark=") != -1 ? "tag=" + decodeURIComponent(cnt.split("remark=")[1].split("&")[0]) : tag
   }
+  DebugLog(2, "VLESS Parsed", "typeU=" + typeU, [ip, pwd, tag].filter(Boolean).join("\n"))
  
   puri = ""
  
@@ -2195,6 +2210,7 @@ function VL2QX(subs, Pudp, Ptfo, Pcert0, PTls13) {
     thost = URIField(cnt, "sni=", "obfs-host=", true) || thost
     puri = URIField(cnt, "&path=", "obfs-uri=")
   } 
+DebugLog(2, "VLESS Fields", "obfs=" + (obfs || "none"), [thost, puri, "udp=" + pudp, "tfo=" + ptfo].filter(Boolean).join("\n"))
 if(obfs=="obfs=wss" || obfs=="obfs=over-tls"){
   ptls13 = PTls13 == 1 ? "tls13=true" : "tls13=false"
   if (Pcert0 == 0) { 
@@ -2214,6 +2230,7 @@ if(obfs=="obfs=wss" || obfs=="obfs=over-tls"){
   }
   nvless.push(type + ip, pwd, mtd, obfs, pcert, thost, puri, pudp, ptfo, ptls13, prlt, tag)
   QX = type!="NS"? nvless.filter(Boolean).join(", ")  : ""
+  DebugLog(2, "VLESS Output", "supported=" + (type!="NS"), QX || "EMPTY")
   PNS= type=="NS"? PNS+1 : PNS
   return QX
 }
