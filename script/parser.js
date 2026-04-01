@@ -1605,7 +1605,6 @@ function URIField(cnt, keys, prefix, removeAllSpaces) {
   return ""
 }
 
-
 //混合订阅类型，用于未整体进行 base64 encode 以及已经 decode 后的类型
 function Subs2QX(subs, Pudp, Ptfo, Pcert0, PTls13) {
   if (Pdbg) {$notify("subs", "node", subs)}
@@ -2209,6 +2208,10 @@ if(obfs=="obfs=wss" || obfs=="obfs=over-tls"){
 }
 // Reality para 2025-12-30
   prlt= version>=891? Reality_Handle(cnt) : ""
+  if (prlt != "") {
+    pcert = ""
+    ptls13 = ""
+  }
   nvless.push(type + ip, pwd, mtd, obfs, pcert, thost, puri, pudp, ptfo, ptls13, prlt, tag)
   QX = type!="NS"? nvless.filter(Boolean).join(", ")  : ""
   PNS= type=="NS"? PNS+1 : PNS
